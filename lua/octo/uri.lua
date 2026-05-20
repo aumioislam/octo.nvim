@@ -227,6 +227,19 @@ M.parse = function(bufname)
     return
   end
 
+  -- Reject URIs whose kind isn't one we recognize (e.g. octo:// review file
+  -- buffers like octo://owner/repo/review/<id>/file/LEFT/path/to/file.lua,
+  -- which would otherwise match the regex above with garbage kind/id values).
+  if
+    kind ~= "issue"
+    and kind ~= "pull"
+    and kind ~= "discussion"
+    and kind ~= "release"
+    and kind ~= "repo"
+  then
+    return
+  end
+
   return {
     repo = repo,
     kind = kind,

@@ -520,21 +520,28 @@ function M._create_buffer(opts)
     local bufname =
       string.format("octo://%s/review/%s/file/%s/%s", opts.repo, current_review.id, string.upper(opts.split), opts.path)
     local existing_bufnr = utils.find_named_buffer(bufname)
-    if existing_bufnr then
-      -- Buffer already exists, most likely because review is already opened
+    if existing_bufnr and vim.api.nvim_buf_is_loaded(existing_bufnr) then
+      -- Buffer already exists and is loaded, most likely because review is already opened
       return existing_bufnr
     end
 
-    bufnr = vim.api.nvim_create_buf(false, false)
-    vim.api.nvim_buf_set_name(bufnr, bufname)
+    if existing_bufnr then
+      -- Buffer object lingers from a previous open but was unloaded. Reuse the
+      -- bufnr so the name stays stable, but fall through to repopulate content.
+      bufnr = existing_bufnr
+    else
+      bufnr = vim.api.nvim_create_buf(false, false)
+      vim.api.nvim_buf_set_name(bufnr, bufname)
+    end
+    -- Mark as a non-file buffer before any read happens, so displaying it in a
+    -- window can't trigger the octo:// BufReadCmd against this review buffer.
+    vim.bo[bufnr].buftype = "nofile"
+    vim.bo[bufnr].modifiable = true
     if opts.binary then
-      vim.bo[bufnr].modifiable = true
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Binary file" })
     elseif opts.status == "R" and not opts.show_diff then
-      vim.bo[bufnr].modifiable = true
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Renamed" })
     elseif opts.lines then
-      vim.bo[bufnr].modifiable = true
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, opts.lines)
     end
   end

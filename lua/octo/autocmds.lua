@@ -46,6 +46,13 @@ function M.setup()
     group = "octo_autocmds",
     pattern = { "octo://*" },
     callback = function(ev)
+      -- Review diff buffers (octo://owner/repo/review/<id>/file/<SIDE>/<path>)
+      -- are populated programmatically by the reviews module; they have no
+      -- backing query to load, so skip them to avoid spurious errors.
+      local bufname = vim.api.nvim_buf_get_name(ev.buf)
+      if bufname:match "^octo://.+/review/[^/]+/file/" then
+        return
+      end
       require("octo").load_buffer { bufnr = ev.buf }
     end,
   })
